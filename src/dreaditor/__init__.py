@@ -55,9 +55,8 @@ def get_stylesheet(sheet_name: str) -> str:
 
 
 def setup_logging(default_level: str, file_level: str, log_to_file: Path | None, quiet: bool = False):
-    import logging.config
-    import logging.handlers
-    import time
+    import logging.config  # noqa: PLC0415
+    import time  # noqa: PLC0415
 
     handlers: dict = {
         "default": {
