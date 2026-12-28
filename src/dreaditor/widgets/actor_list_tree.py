@@ -33,6 +33,7 @@ class ActorListTree(QTreeWidget):
 
         self.actor_data_tree = actor_data_tree
         self.actors = []
+        self._groups: dict[tuple[int, str], QTreeWidgetItem] = {}
 
         self.root_node = QTreeWidgetItem([root_name])
         self.root_node.setFlags(
@@ -45,6 +46,7 @@ class ActorListTree(QTreeWidget):
 
     def on_new_scenario_selected(self):
         self.actors = []
+        self._groups.clear()
         self.root_node.takeChildren()
 
     def add_actor(self, path: list[str], actor: Actor) -> EntityListTreeWidgetItem:
@@ -59,17 +61,21 @@ class ActorListTree(QTreeWidget):
     def select_child_of_widget_item(
         self, item: QTreeWidgetItem, text: str, create_if_nonexistent=False
     ) -> QTreeWidgetItem | None:
-        for childIdx in range(item.childCount()):
-            if item.child(childIdx).text(0) == text:
-                return item.child(childIdx)
+        group = self._groups.get((id(item), text))
+        if group is not None:
+            return group
 
         if create_if_nonexistent:
             newChild = QTreeWidgetItem(item, [text])
             newChild.setFlags(newChild.flags() | Qt.ItemFlag.ItemIsAutoTristate | Qt.ItemFlag.ItemIsUserCheckable)
             newChild.setCheckState(0, Qt.CheckState.Unchecked)
+            self.register_group(item, text, newChild)
             return newChild
 
         return None
+
+    def register_group(self, parent: QTreeWidgetItem, text: str, group: QTreeWidgetItem):
+        self._groups[(id(parent), text)] = group
 
     def item_depth(self, item: QTreeWidgetItem):
         depth = 0

@@ -39,6 +39,7 @@ class SubareasListTree(ActorListTree):
             cc_widget = SubareaTreeWidgetItem(cc_item, cc_name, setup_widget)
             cc_widget.setFlags(cc_widget.flags() | Qt.ItemFlag.ItemIsAutoTristate | Qt.ItemFlag.ItemIsUserCheckable)
             setup_widget.addChild(cc_widget)
+            self.register_group(setup_widget, cc_name, cc_widget)
 
         actor_layer_widget = self.select_child_of_widget_item(cc_widget, actor_layer, True)
 

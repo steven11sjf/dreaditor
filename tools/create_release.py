@@ -1,9 +1,9 @@
 from __future__ import annotations
 
+from importlib import metadata
 from os import chdir
 from shutil import make_archive
 
-from importlib import metadata
 from PyInstaller.__main__ import run
 
 VERSION_STRING = metadata.version("dreaditor")

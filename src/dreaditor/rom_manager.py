@@ -31,7 +31,7 @@ class RomManager:
 
     isScenarioLoaded: bool = False
     scenario: Scenario | None
-    actors: list[Actor]
+    actors: dict[ActorRef, Actor]
     brfld: Brfld | None
 
     def __init__(self, main_window: DreaditorWindow):
@@ -40,7 +40,7 @@ class RomManager:
         self.editor = None
         self.path = CurrentConfiguration["romfs_dir"]
         self.logger.info("Path loaded from config: %s", self.path)
-        self.actors = []
+        self.actors = {}
         self.select_rom(self.path)
 
     def select_rom(self, path: str):
@@ -113,7 +113,7 @@ class RomManager:
                         self.main_window.actor_data_tree,
                         self.main_window.scenario_viewer,
                     )
-                    self.actors.append(actor)
+                    self.actors[actor.ref] = actor
                     self.main_window.entity_list_tree.add_actor(actor)
                     self.main_window.scenario_viewer.add_actor(actor)
 
@@ -157,13 +157,11 @@ class RomManager:
         self.main_window.subareas_list_tree.root_node.setCheckState(0, Qt.CheckState.Checked)
 
     def get_actor_from_ref(self, ref: ActorRef) -> Actor | None:
-        actors = [actor for actor in self.actors if actor.ref == ref]
+        actor = self.actors.get(ref)
+        if actor is None:
+            self.logger.warning("Actor not retrieved! No actor matches %s", ref)
 
-        if len(actors) != 1:
-            self.logger.warning("Actor not retrieved! Found %i matching actors", len(actors))
-            return None
-
-        return actors[0]
+        return actor
 
     def get_actor_def(self, adef: str) -> Bmsad:
         if adef.startswith("actordef:"):
