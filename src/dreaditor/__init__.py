@@ -3,11 +3,10 @@ from __future__ import annotations
 import logging
 import os
 import sys
+from importlib import metadata
 from pathlib import Path
 
-import importlib_metadata
-
-VERSION_STRING = importlib_metadata.version("dreaditor")
+VERSION_STRING = metadata.version("dreaditor")
 
 
 def get_appdata_folder() -> Path:
