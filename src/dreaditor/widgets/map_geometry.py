@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import math
 
-from PySide6.QtCore import QPointF, QRectF
-from PySide6.QtGui import QBrush, QColor, QPainter, QPen, QPolygonF
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen, QPolygonF
 from PySide6.QtWidgets import QGraphicsItem, QStyleOptionGraphicsItem, QWidget
 
 from dreaditor.config import CurrentConfiguration
@@ -15,7 +15,7 @@ DEFAULT_COLOR = QColor(76, 87, 91, 255)
 
 
 class MapGeometry(QGraphicsItem):
-    polybuf: list[QPolygonF]
+    path: QPainterPath
     rect: QRectF
     color: QColor
 
@@ -53,16 +53,20 @@ class MapGeometry(QGraphicsItem):
             if v[1] > maximum.y():
                 maximum.setY(v[1])
 
-        # generate the polys from the index buffer
-        polys = []
-        for i in range(len(indices) // 3):
-            poly = QPolygonF()
-            poly.append(vbuf[indices[i * 3]])
-            poly.append(vbuf[indices[i * 3 + 1]])
-            poly.append(vbuf[indices[i * 3 + 2]])
-            polys.append(poly)
+        # combine all triangles into a single path, since a draw call per triangle is very slow with OpenGL
+        path = QPainterPath()
+        path.setFillRule(Qt.FillRule.WindingFill)
+        for i in range(0, len(indices), 3):
+            p1, p2, p3 = (vbuf[idx] for idx in indices[i : i + 3])
 
-        self.polybuf = polys
+            # use the same orientation for every triangle so that overlapping ones don't cancel out
+            if (p2.x() - p1.x()) * (p3.y() - p1.y()) < (p2.y() - p1.y()) * (p3.x() - p1.x()):
+                p2, p3 = p3, p2
+
+            path.addPolygon(QPolygonF([p1, p2, p3]))
+            path.closeSubpath()
+
+        self.path = path
         self.vertex_buffer = vbuf
 
         minimum = minimum - QPointF(0.1, 0.1)
@@ -75,11 +79,7 @@ class MapGeometry(QGraphicsItem):
         if not CurrentConfiguration["paintGeometry"]:
             return
 
-        painter.setPen(QPen(self.color))
-        painter.setBrush(QBrush(self.color))
-
-        for poly in self.polybuf:
-            painter.drawPolygon(poly)
+        painter.fillPath(self.path, QBrush(self.color))
 
     def boundingRect(self) -> QRectF:
         return self.rect

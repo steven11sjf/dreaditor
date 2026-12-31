@@ -10,21 +10,45 @@ from dreaditor.painters.base_painter import BasePainterWidget
 from dreaditor.utils import vector2f
 
 if TYPE_CHECKING:
-    from PySide6.QtWidgets import QStyleOptionGraphicsItem, QWidget
+    from PySide6.QtWidgets import QGraphicsItem, QStyleOptionGraphicsItem, QWidget
+
+    from dreaditor.actor import Actor
 
 
 class LogicShapeWidget(BasePainterWidget):
     config_val = "paintLogicShapes"
 
+    # shapes to draw, and whether they're closed. None until they are first painted
+    shapes: list[tuple[QPolygonF | QRectF, bool]] | None
+    shapes_rect: QRectF
+
+    def __init__(self, actor: Actor, parent: QGraphicsItem | None = ...) -> None:
+        super().__init__(actor, parent)
+        self.shapes = None
+
     def _paint(self, painter: QPainter, option: QStyleOptionGraphicsItem, widget: QWidget | None = ...) -> None:
-        rect = QRectF(self.actor.actor_dot.bounding_rect)
+        # reading the level data is slow, so only do it once
+        if self.shapes is None:
+            self._build_shapes()
+
+        for shape, closed in self.shapes:
+            if isinstance(shape, QRectF):
+                painter.drawRect(shape)
+            elif closed:
+                painter.drawPolygon(shape)
+            else:
+                painter.drawPolyline(shape)
+
+        if self.shapes_rect != self.bounding_rect:
+            self.prepareGeometryChange()
+            self.bounding_rect = self.shapes_rect
+
+    def _build_shapes(self) -> None:
+        self.shapes = []
+        self.shapes_rect = rect = QRectF(self.actor.actor_dot.bounding_rect)
 
         logicshape_comp = self.actor.getComponent("CLogicShapeComponent")
         if not logicshape_comp.pLogicShape:
-            if rect != self.bounding_rect:
-                self.prepareGeometryChange()
-                self.bounding_rect = rect
-
             return
 
         vPos = vector2f(self.actor.level_data.vPos) + vector2f(logicshape_comp.pLogicShape.vPos)
@@ -39,17 +63,15 @@ class LogicShapeWidget(BasePainterWidget):
 
                 if poly.bClosed:
                     qpoly.append(qpoly.first())
-                    painter.drawPolygon(qpoly)
-                else:
-                    painter.drawPolyline(qpoly)
 
+                self.shapes.append((qpoly, bool(poly.bClosed)))
                 rect = rect.united(qpoly.boundingRect())
 
         elif ls_type == "game::logic::collision::CAABoxShape2D":
             p1 = vPos + vector2f(logicshape_comp.pLogicShape.v2Min)
             p2 = vPos + vector2f(logicshape_comp.pLogicShape.v2Max)
             rect = QRectF(p1, p2)
-            painter.drawRect(rect)
+            self.shapes.append((rect, True))
         elif ls_type == "game::logic::collision::COBoxShape2D":
             halfExtent = vector2f(logicshape_comp.pLogicShape.v2Extent) / 2
             rads = radians(logicshape_comp.pLogicShape.fDegrees)
@@ -57,7 +79,7 @@ class LogicShapeWidget(BasePainterWidget):
             # do a simple rect draw if aligned
             if rads == 0:
                 rect = QRectF(vPos - halfExtent, vPos + halfExtent)
-                painter.drawRect(rect)
+                self.shapes.append((rect, True))
             else:
                 # cache some values for rotations
                 s = sin(rads)
@@ -84,7 +106,7 @@ class LogicShapeWidget(BasePainterWidget):
                 poly.append(bottomleft)
                 poly.append(topleft)
                 rect = poly.boundingRect()
-                painter.drawPolygon(poly)
+                self.shapes.append((poly, True))
 
         else:
             self.actor.logger.warning(
@@ -95,6 +117,4 @@ class LogicShapeWidget(BasePainterWidget):
                 self.actor.ref.name,
             )
 
-        if rect != self.bounding_rect:
-            self.prepareGeometryChange()
-            self.bounding_rect = rect
+        self.shapes_rect = rect

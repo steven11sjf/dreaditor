@@ -179,7 +179,7 @@ class ShieldPainterWidget(BasePainterWidget):
             painter.drawPolygon(p)
             bbox = bbox.united(p.boundingRect())
 
-        if polys != self.bounding_rect:
+        if bbox != self.bounding_rect:
             self.prepareGeometryChange()
             self.bounding_rect = bbox
 

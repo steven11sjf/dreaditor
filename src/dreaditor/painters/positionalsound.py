@@ -29,8 +29,8 @@ class PositionalSoundWidget(BasePainterWidget):
 
         gradient = QRadialGradient(vPos, maxAtt)
         gradient.setColorAt(0, self.COLOR_MAX)
-        gradient.setColorAt(minAtt / maxAtt, self.COLOR_MAX)
-        gradient.setColorAt(minAtt / maxAtt + 0.001, self.COLOR_STRONG)
+        gradient.setColorAt(minAtt / maxAtt - 0.001, self.COLOR_MAX)
+        gradient.setColorAt(minAtt / maxAtt, self.COLOR_STRONG)
         gradient.setColorAt(1, self.COLOR_WEAK)
 
         painter.setBrush(gradient)
