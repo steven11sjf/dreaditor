@@ -4,7 +4,8 @@ import logging
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QBrush, QColor, QPen, QWheelEvent
+from PySide6.QtGui import QBrush, QColor, QPainter, QPen, QWheelEvent
+from PySide6.QtOpenGLWidgets import QOpenGLWidget
 from PySide6.QtWidgets import QGraphicsPixmapItem, QGraphicsView
 
 from dreaditor.widgets.collision_camera_item import CollisionCameraItem
@@ -20,10 +21,10 @@ if TYPE_CHECKING:
 DOT_RADIUS = 100
 ZOOM_FACTOR = 1.25
 BORDER_PADDING = 3000.0
+MSAA_SAMPLES = 4
 BACKGROUND = QColor(16, 31, 54, 255)
 PEN = QPen(QColor(255, 255, 255, 255))
 BRUSH = QBrush(QColor(0, 0, 0, 0))
-COLLISION_CAM_COLOR = QColor(255, 200, 255, 255)
 
 
 class ScenarioViewer(QGraphicsView):
@@ -36,6 +37,15 @@ class ScenarioViewer(QGraphicsView):
         self.logger.info("Initialized ScenarioViewer!")
         self.rom_manager = rom_manager
         self.setScene(scene)
+
+        viewport = QOpenGLWidget()
+        surface_format = viewport.format()
+        surface_format.setSamples(MSAA_SAMPLES)
+        viewport.setFormat(surface_format)
+        self.setViewport(viewport)
+        # prevents thin lines from disappearing at zoom
+        self.setRenderHint(QPainter.RenderHint.Antialiasing)
+
         self.setDragMode(QGraphicsView.DragMode.ScrollHandDrag)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
